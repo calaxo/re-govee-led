@@ -1,0 +1,15 @@
+# Secrets et réglages locaux
+secrets.yaml
+secrets.h
+.env
+.secrets/
+
+# Constructions et environnements
+.venv/
+.esphome/
+.pio/
+node_modules/
+__pycache__/
+*.pyc
+*.bin
+*.log

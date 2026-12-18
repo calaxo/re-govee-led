@@ -1,0 +1,53 @@
+# Cartographie boitier Govee H618A -> trame bandeau (ordre BRG decode en RRGGBB)  2026-09-10 23:27
+ON, lum 100, rouge                     -> 360 bits | px(RRGGBB) : 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000
+timings : T0H ~ 312 ns (x660) | T1H ~ 688 ns (x60) | Tbit ~ 1250 ns -> 800 kbit/s | min/max haut 179/812 ns | periode 19.58 ms
+
+## Luminosite (rouge plein)
+lum 100, rouge FF0000                  -> 360 bits | px(RRGGBB) : 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000 420000
+lum  75, rouge FF0000                  -> (pas de trame)
+lum  50, rouge FF0000                  -> (pas de trame)
+lum  25, rouge FF0000                  -> (pas de trame)
+lum  10, rouge FF0000                  -> 360 bits | px(RRGGBB) : 160000 160000 160000 160000 160000 160000 160000 160000 160000 160000 160000 160000 160000 160000 160000
+lum   5, rouge FF0000                  -> (pas de trame)
+lum   1, rouge FF0000                  -> 360 bits | px(RRGGBB) : 140000 140000 140000 140000 140000 140000 140000 140000 140000 140000 140000 140000 140000 140000 140000
+
+## Couleurs (lum 100)
+vert                                   -> 360 bits | px(RRGGBB) : 004200 004200 004200 004200 004200 004200 004200 004200 004200 004200 004200 004200 004200 004200 004200
+bleu                                   -> (pas de trame)
+blanc                                  -> 360 bits | px(RRGGBB) : 353535 353535 353535 353535 353535 353535 353535 353535 353535 353535 353535 353535 353535 353535 353535
+orange FF8000                          -> 360 bits | px(RRGGBB) : 422100 422100 422100 422100 422100 422100 422100 422100 422100 422100 422100 422100 422100 422100 422100
+rouge 80                               -> 360 bits | px(RRGGBB) : 210000 210000 210000 210000 210000 210000 210000 210000 210000 210000 210000 210000 210000 210000 210000
+rouge 40                               -> (pas de trame)
+rouge 10                               -> (pas de trame)
+gris 808080                            -> 360 bits | px(RRGGBB) : 212121 212121 212121 212121 212121 212121 212121 212121 212121 212121 212121 212121 212121 212121 212121
+magenta FF00FF                         -> 360 bits | px(RRGGBB) : 420042 420042 420042 420042 420042 420042 420042 420042 420042 420042 420042 420042 420042 420042 420042
+cyan 00FFFF                            -> 360 bits | px(RRGGBB) : 004242 004242 004242 004242 004242 004242 004242 004242 004242 004242 004242 004242 004242 004242 004242
+
+## Segments (tout noir puis un segment)
+tout noir                              -> 360 bits | px(RRGGBB) : B6D77D 76DB5F 57DB5D 5F6D6D FDB6B5 76DBD7 5F6D5D F6DBB5 6DB55F DF5FD7 9D7D6D D7DBB6 7DB66D 76DBD7 75D75D
++ segment  1 rouge                     -> (pas de trame)
++ segment  2 vert                      -> (pas de trame)
++ segment  3 bleu                      -> 360 bits | px(RRGGBB) : 420000 004200 000042 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000
++ segment  8 jaune                     ->  78 bits | px(RRGGBB) : 000000 000000 000000
++ segment 15 blanc                     -> (pas de trame)
+tout noir                              -> 360 bits | px(RRGGBB) : 76D75D 5F6D5F FDB6B5 05DDD7 AD757D D75FF6 9D7D6D F5F6B6 6D75DB D75FF6 9D7D6D F5F6B6 75D7DB 57DBDB 5F6D6D
+seg 1 R, 2 V, 3 B                      -> (pas de trame)
+
+## Scene 1 (6 trames espacees de ~0,3 s)
+scene 1, trame 0                       -> 360 bits | px(RRGGBB) : FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002 FF5002
+scene 1, trame 1                       -> 360 bits | px(RRGGBB) : FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01
+scene 1, trame 2                       -> 360 bits | px(RRGGBB) : FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01
+scene 1, trame 3                       -> 360 bits | px(RRGGBB) : FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01
+scene 1, trame 4                       -> 360 bits | px(RRGGBB) : FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01 FE4F01
+scene 1, trame 5                       -> 360 bits | px(RRGGBB) : FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00 FD4E00
+
+## Musique mode 4 sensibilite 99 (6 trames)
+musique, trame 0                       -> 360 bits | px(RRGGBB) : 020000 020000 000000 010000 020000 080000 250000 250000 080000 020000 010000 000000 020000 020000 020000
+musique, trame 1                       -> 360 bits | px(RRGGBB) : 020000 010000 010000 010000 040100 010000 2E1600 2E1600 010000 040100 010000 010000 010000 020000 020000
+musique, trame 2                       -> (pas de trame)
+musique, trame 3                       -> (pas de trame)
+musique, trame 4                       -> (pas de trame)
+musique, trame 5                       -> (pas de trame)
+
+## Retour rouge
+rouge FF0000                           -> (pas de trame)

@@ -1,0 +1,18 @@
+e
+=== sniffer DATA sur GPIO 17, CPU 240 MHz, fenetre 45000 us ===
+c = capture, a = auto 3 s, s = stop
+
+
+===== capture : 1440 fronts sur 45000 us =====
+impulsions : 720 | trames : 2 (dont 1 completes)
+T0H ~ 312 ns (x660) | T1H ~ 688 ns (x60) | Tbit ~ 1250 ns -> 800 kbit/s | min/max haut 179/837 ns
+--- trame 0 : 360 bits = 15 px x 24
+    octets : 00 42 00 | 00 42 00 | 00 42 00 | 00 42 00 | 00 42 00 | 00 42 00 | ... 00 42 00 | 00 42 00 | 00 42 00 | 
+
+periode entre trames ~ 19.54 ms (51.2 img/s)
+plus long silence bas : 19056 us
+
+===== capture : 720 fronts sur 45000 us =====
+impulsions : 360 | trames : 1 (dont 0 completes)
+T0H ~ 312 ns (x330) | T1H ~ 688 ns (x30) | Tbit ~ 1250 ns -> 800 kbit/s | min/max haut 179/812 ns
+plus long silence bas : 6 us

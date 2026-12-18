@@ -1,0 +1,10 @@
+@0001791 UART  cmd=0xC1 len=93 payload=0d 01 01 64 00 02 01 04 00 ff 00 00 00 aa 05 04 77 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 d4 aa 11 00 1e 0f 0f 00 00 00 00 00 00 00 00 00 00 00 00 00 a5 aa 12 ff 64 00 00 80 0a 00 00 00 00 00 00 00 00 00 00 00 a9 aa 23 ff 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 80 76
+@0002326 ETAT  report_flag is 1���pactType:2,pactCode:1, turn:1,brightness:100,mode:4,red:0,green:255,blue:0,color_temp:0
+@0003320 UART  cmd=0xC3 len=6 payload=01 ff 00 00 00 00
+@0003483 ETAT  report_flag is 1,red:255,green:0,blue:0,color_temp:0
+@0004035 UART  cmd=0xC2 len=2 payload=01 32
+@0004182 ETAT  report_flag is 1,brightness:50
+@0004964 UART  cmd=0xC2 len=2 payload=01 64
+@0005111 ETAT  report_flag is 1,brightness:100
+
+4 trames UART, 0 messages cloud, 4 lignes d'état

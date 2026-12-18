@@ -1,0 +1,378 @@
+# Bandeaux Govee H618F 2×15 m pilotés par un ESP32 sous ESPHome → Home Assistant (API native).
+#
+# Protocole relevé sur le boîtier Govee (sniffer ESP32) : 800 kbit/s, 0 = 312/938 ns, 1 = 688/562 ns,
+# ordre BRG, 45 IC par bande de 15 m (1 IC = 6 LED). Les deux bandes (haut + bas) ont chacune leur fil
+# DATA : haut → GPIO16, bas → GPIO17. 2 entités HA.
+#
+# Câblage : GPIO16/17 → 74AHCT125 (1A→1Y / 2A→2Y, 1OE/2OE au GND) → 330 Ω → DATA haut / bas,
+# GND ESP en direct sur le GND bandeau, ESP sur buck 24 V → 5 V, boîtier Govee retiré.
+# ⚠️ Les adresses IP ci-dessous (192.0.2.x) sont des EXEMPLES : mettre celles de votre réseau
+# (ou retirer le bloc `manual_ip` pour le DHCP).
+# Secrets : secrets.yaml (wifi_ssid, wifi_password, api_key, ota_password) — voir secrets.yaml.example.
+#
+# Gros flux (ambilight, musique) : NE PAS passer par l'API HA (≈10 cmd/s). Utiliser un des deux flux
+# pixels ci-dessous, à 30-60 img/s, depuis Hyperion / Prismatik / xLights / un script :
+#   - E1.31 (sACN) multicast, univers 1 = haut, univers 2 = bas, 135 canaux chacun → effet « Flux E1.31 »
+#   - protocole UDP WLED (DRGB / DNRGB / WARLS) sur le port 21324    → effet « Flux WLED UDP »
+# On active l'effet dans HA (ou automatiquement quand le flux arrive), le reste est géré en C++ côté ESP.
+
+esphome:
+  name: govee-bandeaux
+  friendly_name: Bandeaux LED
+  # au boot : noir propre (les IC redémarrent parfois en bleu) puis on laisse HA décider
+  on_boot:
+    priority: 600
+    then:
+      - light.turn_off: bande_haut
+      - light.turn_off: bande_bas
+      - light.turn_off: ambilight
+
+esp32:
+  # ESP32-S3 N16R8 (CH343 sur le port USB « COM »).
+  # GPIO16/17 → 74AHCT125 (canaux 1 et 2) → DATA, le 3,3 V direct était hors spec WS2811 (VIH 0,7 VDD).
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: arduino
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  manual_ip:
+    static_ip: 192.0.2.230
+    gateway: 192.0.2.254
+    subnet: 255.255.255.0
+  fast_connect: true          # IP fixe + SSID connu : connexion directe
+  power_save_mode: none       # ⭐ latence et régularité des flux : pas de sommeil WiFi
+  reboot_timeout: 0s          # ne pas redémarrer si le WiFi tombe (les LED continuent)
+  ap:
+    ssid: "govee-bandeaux-secours"
+
+logger:
+  level: INFO                 # moins de bavardage série = moins de CPU pris aux flux
+  baud_rate: 115200
+
+# 15 « segments » à la Govee (3 IC chacun sur 45) : couleurs partagées par les deux bandes,
+# remplies par l'action HA `esphome.govee_bandeaux_set_segments` et rendues par l'effet « Segments ».
+globals:
+  - id: seg_colors
+    type: std::vector<uint8_t>
+    restore_value: no
+    initial_value: 'std::vector<uint8_t>(45, 0)'
+  # zones libres par bande (45 px × RGB) : remplies par l'action `paint`, rendues par l'effet « Zones »
+  - id: zones_haut
+    type: std::vector<uint8_t>
+    restore_value: no
+    initial_value: 'std::vector<uint8_t>(135, 0)'
+  - id: zones_bas
+    type: std::vector<uint8_t>
+    restore_value: no
+    initial_value: 'std::vector<uint8_t>(135, 0)'
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s          # HA absent ≠ raison de rebooter
+  actions:
+    # data: { rgb: [r,g,b, r,g,b, …] } → 15 triplets (45 entiers). Équivalent du topic MQTT `set/segments` du projet govee-ble-mqtt.
+    - action: set_segments
+      variables:
+        rgb: int[]
+      then:
+        - lambda: |-
+            auto &v = id(seg_colors);
+            for (size_t i = 0; i < v.size(); i++)
+              v[i] = i < rgb.size() ? (uint8_t) std::max(0, std::min(255, (int) rgb[i])) : 0;
+        - light.turn_on:
+            id: bande_haut
+            effect: "Segments"
+        - light.turn_on:
+            id: bande_bas
+            effect: "Segments"
+    # Presets par zones : data: { strip: "haut"|"bas", spec: "1-12:FF8000,13-45:5000FF" }
+    # (pixels 1..45 inclus, plage ou pixel seul, couleur RRGGBB ; ce qui n'est pas cité reste noir)
+    - action: paint
+      variables:
+        strip: string
+        spec: string
+      then:
+        - lambda: |-
+            auto &v = (strip == "bas") ? id(zones_bas) : id(zones_haut);
+            std::fill(v.begin(), v.end(), 0);
+            const char *p = spec.c_str();
+            while (*p) {
+              int a = 0, b = 0; unsigned rgb = 0; int n = 0;
+              if (sscanf(p, "%d-%d:%6x%n", &a, &b, &rgb, &n) == 3) {}
+              else if (sscanf(p, "%d:%6x%n", &a, &rgb, &n) == 2) { b = a; }
+              else break;
+              for (int i = std::max(1, a); i <= std::min(45, b); i++) {
+                v[(i-1)*3] = (rgb >> 16) & 255; v[(i-1)*3+1] = (rgb >> 8) & 255; v[(i-1)*3+2] = rgb & 255;
+              }
+              p += n;
+              while (*p == ',' || *p == ' ') p++;
+            }
+        - if:
+            condition:
+              lambda: 'return strip == "bas";'
+            then:
+              - light.turn_on: { id: bande_bas, effect: "Zones" }
+            else:
+              - light.turn_on: { id: bande_haut, effect: "Zones" }
+
+ota:
+  - platform: esphome         # PC → ESP (port 3232 TCP), passe l'isolation du réseau IoT
+    password: !secret ota_password
+
+# Page web + REST (test sans HA : http://192.0.2.230/). À commenter en prod si on veut économiser du CPU.
+web_server:
+  port: 80
+  version: 3
+
+# ---- flux pixels haute cadence -----------------------------------------------------------------
+e131:
+  method: multicast           # Hyperion : sortie « E1.31 », univers 1 ; Prismatik/xLights idem
+
+wled:                         # Hyperion : sortie « WLED » (UDP raw) vers 192.0.2.230:21324 (port dans l'effet)
+
+# ---- la lumière ---------------------------------------------------------------------------------
+light:
+  - platform: esp32_rmt_led_strip
+    id: bande_haut
+    name: "Bande haut"
+    pin: GPIO16
+    num_leds: 45
+    # S3 : 192 symboles RMT d'émission pour TOUS les canaux (blocs de 48) ; le défaut (192 par bande)
+    # fait échouer la 2ᵉ bande (« RMT TX timeout ») → 96 chacune.
+    rmt_symbols: 96
+    channel_colors: BRG
+    # timings copiés du boîtier Govee : pas de chipset prédéfini, on donne les 4 durées
+    bit0_high: 312ns
+    bit0_low: 938ns
+    bit1_high: 688ns
+    bit1_low: 562ns
+    max_refresh_rate: 16ms    # plafond 60 img/s : lisse les rafales de commandes, protège le bus
+    default_transition_length: 250ms
+    restore_mode: ALWAYS_OFF
+    effects:
+      # -- flux externes (ambilight, musique) --
+      - e131:
+          name: "Flux E1.31"
+          universe: 1
+          channels: RGB
+      - wled:
+          name: "Flux WLED UDP"
+          port: 21324
+      - addressable_lambda:
+          name: "Segments"
+          update_interval: 50ms
+          lambda: |-
+            auto &v = id(seg_colors);
+            int nseg = v.size() / 3;                       // 15
+            for (int i = 0; i < it.size(); i++) {
+              int seg = (i * nseg) / it.size();            // 45 IC → 3 IC par segment
+              it[i] = Color(v[seg * 3], v[seg * 3 + 1], v[seg * 3 + 2]);
+            }
+      - addressable_lambda:
+          name: "Zones"
+          update_interval: 50ms
+          lambda: |-
+            auto &v = id(zones_haut);
+            for (int i = 0; i < it.size() && (size_t)(i*3+2) < v.size(); i++)
+              it[i] = Color(v[i*3], v[i*3+1], v[i*3+2]);
+      - addressable_lambda:
+          name: "Repères"
+          update_interval: 500ms
+          lambda: |-
+            // pour reperer les pixels : 1 = rouge, multiples de 10 = vert, multiples de 5 = bleu, dernier = blanc, autres = noir
+            for (int i = 0; i < it.size(); i++) {
+              int n = i + 1;
+              if (n == 1) it[i] = Color(255, 0, 0);
+              else if (n == it.size()) it[i] = Color(255, 255, 255);
+              else if (n % 10 == 0) it[i] = Color(0, 255, 0);
+              else if (n % 5 == 0) it[i] = Color(0, 0, 255);
+              else it[i] = Color(0, 0, 0);
+            }
+      # -- effets embarqués --
+      - addressable_rainbow:
+          name: Arc-en-ciel
+          speed: 10
+          width: 45
+      - addressable_color_wipe:
+          name: Balayage
+          colors:
+            - red: 100%
+              green: 0%
+              blue: 0%
+              num_leds: 15
+            - red: 0%
+              green: 0%
+              blue: 100%
+              num_leds: 15
+          add_led_interval: 80ms
+      - addressable_scan:
+          name: Scanner
+          move_interval: 60ms
+          scan_width: 2
+      - addressable_twinkle:
+          name: Scintillement
+          twinkle_probability: 5%
+      - addressable_random_twinkle:
+          name: Scintillement couleur
+      - addressable_fireworks:
+          name: Feu d'artifice
+      - addressable_flicker:
+          name: Bougie
+          intensity: 8%
+      - pulse:
+          name: Respiration
+          transition_length: 1.5s
+          update_interval: 1.5s
+      - random:
+          name: Couleurs aléatoires
+          transition_length: 3s
+          update_interval: 6s
+
+  # ---- 2ᵉ bande (bas) : DATA sur GPIO17 depuis que le Y côté boîtier est coupé ----
+  - platform: esp32_rmt_led_strip
+    id: bande_bas
+    name: "Bande bas"
+    pin: GPIO17
+    num_leds: 45
+    rmt_symbols: 96
+    channel_colors: BRG
+    bit0_high: 312ns
+    bit0_low: 938ns
+    bit1_high: 688ns
+    bit1_low: 562ns
+    max_refresh_rate: 16ms
+    default_transition_length: 250ms
+    restore_mode: ALWAYS_OFF
+    effects:
+      # -- flux externes (ambilight, musique) --
+      - e131:
+          name: "Flux E1.31"
+          universe: 2
+          channels: RGB
+      - wled:
+          name: "Flux WLED UDP"
+          port: 21324
+      - addressable_lambda:
+          name: "Segments"
+          update_interval: 50ms
+          lambda: |-
+            auto &v = id(seg_colors);
+            int nseg = v.size() / 3;                       // 15
+            for (int i = 0; i < it.size(); i++) {
+              int seg = (i * nseg) / it.size();            // 45 IC → 3 IC par segment
+              it[i] = Color(v[seg * 3], v[seg * 3 + 1], v[seg * 3 + 2]);
+            }
+      - addressable_lambda:
+          name: "Zones"
+          update_interval: 50ms
+          lambda: |-
+            auto &v = id(zones_bas);
+            for (int i = 0; i < it.size() && (size_t)(i*3+2) < v.size(); i++)
+              it[i] = Color(v[i*3], v[i*3+1], v[i*3+2]);
+      - addressable_lambda:
+          name: "Repères"
+          update_interval: 500ms
+          lambda: |-
+            // pour reperer les pixels : 1 = rouge, multiples de 10 = vert, multiples de 5 = bleu, dernier = blanc, autres = noir
+            for (int i = 0; i < it.size(); i++) {
+              int n = i + 1;
+              if (n == 1) it[i] = Color(255, 0, 0);
+              else if (n == it.size()) it[i] = Color(255, 255, 255);
+              else if (n % 10 == 0) it[i] = Color(0, 255, 0);
+              else if (n % 5 == 0) it[i] = Color(0, 0, 255);
+              else it[i] = Color(0, 0, 0);
+            }
+      # -- effets embarqués --
+      - addressable_rainbow:
+          name: Arc-en-ciel
+          speed: 10
+          width: 45
+      - addressable_color_wipe:
+          name: Balayage
+          colors:
+            - red: 100%
+              green: 0%
+              blue: 0%
+              num_leds: 15
+            - red: 0%
+              green: 0%
+              blue: 100%
+              num_leds: 15
+          add_led_interval: 80ms
+      - addressable_scan:
+          name: Scanner
+          move_interval: 60ms
+          scan_width: 2
+      - addressable_twinkle:
+          name: Scintillement
+          twinkle_probability: 5%
+      - addressable_random_twinkle:
+          name: Scintillement couleur
+      - addressable_fireworks:
+          name: Feu d'artifice
+      - addressable_flicker:
+          name: Bougie
+          intensity: 8%
+      - pulse:
+          name: Respiration
+          transition_length: 1.5s
+          update_interval: 1.5s
+      - random:
+          name: Couleurs aléatoires
+          transition_length: 3s
+          update_interval: 6s
+
+  # ---- lumière virtuelle « Ambilight » : les 90 pixels (haut 1-45 puis bas 46-90) vus comme UNE bande.
+  # C'est elle que pilote Hyperion (E1.31 univers 1, 270 canaux). Quel pixel = quel bout d'écran se règle
+  # dans Hyperion (Configurations LED → Disposition). Numérotation : from/to en index 0 (pixel 1 = 0).
+  - platform: partition
+    id: ambilight
+    name: "Ambilight"
+    restore_mode: ALWAYS_OFF
+    segments:
+      - id: bande_haut          # LED 1-45 côté Hyperion = bande du haut, pixels 1-45
+        from: 0
+        to: 44
+      - id: bande_bas           # LED 46-90 côté Hyperion = bande du bas, pixels 1-45
+        from: 0
+        to: 44
+    # ⚠️ Ne jamais faire tourner un effet (Zones, Segments, arc-en-ciel…) sur bande_haut / bande_bas pendant
+    # que l'Ambilight est allumé : les deux réécrivent les mêmes pixels → clignotement. Sécurité :
+    on_turn_on:
+      - light.turn_off: bande_haut
+      - light.turn_off: bande_bas
+    effects:
+      - wled:
+          name: "Flux WLED UDP"
+          port: 21324
+      - e131:
+          name: "Flux E1.31"
+          universe: 1
+          channels: RGB
+      - addressable_rainbow:
+          name: Arc-en-ciel ambilight
+          speed: 10
+          width: 90
+
+# ---- diagnostic dans HA ------------------------------------------------------------------------
+sensor:
+  - platform: wifi_signal
+    name: "WiFi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Uptime"
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP"
+button:
+  - platform: restart
+    name: "Redémarrer"
+
+# Garde-fou puissance : alim Govee 24 V / 2 A pour les 2 bandes. Govee plafonne à 66/255 (26 %) en
+# couleur. ESPHome n'a pas de limiteur de courant pour les bandes adressables : dans HA, rester ≤ 50 %
+# de luminosité en blanc plein sur 90 IC, monter en surveillant l'alim.

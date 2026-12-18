@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disposition Ambilight — bandes Govee</title>
+<style>
+  :root{color-scheme:dark;--bg:#14161a;--panel:#1e2228;--txt:#e6e6e6;--mute:#9aa3ad;--line:#2c323a}
+  body{margin:0;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+  main{max-width:1180px;margin:0 auto;padding:18px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 14px}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .tools button{margin:3px;padding:8px 12px;border:2px solid transparent;border-radius:8px;color:#000;font-weight:600;cursor:pointer}
+  .tools button.sel{border-color:#fff;box-shadow:0 0 0 2px #000 inset}
+  .strip{margin:10px 0}
+  .strip h3{margin:0 0 6px;font-size:14px;color:var(--mute)}
+  .cells{display:grid;grid-template-columns:repeat(45,1fr);gap:2px;user-select:none}
+  .cell{height:34px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#000;cursor:crosshair;border:1px solid #0006}
+  .cell.none{color:#888;background:#2a2f36 !important}
+  .screen{position:relative;width:420px;aspect-ratio:16/9;background:#000;border:2px solid #444;border-radius:6px;overflow:hidden}
+  .band{position:absolute;opacity:.75}
+  .zoneopts{display:grid;grid-template-columns:auto auto auto auto;gap:6px 10px;align-items:center;font-size:13px}
+  .zoneopts .n{font-weight:600}
+  input[type=number]{width:62px;background:#111;color:#eee;border:1px solid #444;border-radius:5px;padding:3px 5px}
+  select{background:#111;color:#eee;border:1px solid #444;border-radius:5px;padding:3px}
+  textarea{width:100%;min-height:150px;background:#0d0f12;color:#cfe;border:1px solid #444;border-radius:6px;font:12px/1.3 ui-monospace,monospace;padding:8px;box-sizing:border-box}
+  .btn{padding:8px 14px;border-radius:8px;border:1px solid #556;background:#2b3340;color:#fff;cursor:pointer}
+  .btn.primary{background:#2f6fed;border-color:#2f6fed}
+  .hint{color:var(--mute);font-size:12px}
+  .range{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  #summary{white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;color:#cfe}
+</style>
+</head>
+<body>
+<main>
+  <h1>Disposition Ambilight — bande du haut et bande du bas</h1>
+  <p class="sub">1. Choisis une zone d'écran. 2. Clique ou glisse sur les pixels des bandes. 3. Règle sens et profondeur. 4. Copie le JSON dans Hyperion → Configurations LED → Disposition → éditeur avancé (ou colle-le-moi).</p>
+
+  <div class="row">
+    <div class="panel tools" id="tools">
+      <div class="hint">Zone à peindre</div>
+      <button data-z="top" style="background:#ffb347">Bord HAUT</button>
+      <button data-z="bottom" style="background:#6ec6ff">Bord BAS</button>
+      <button data-z="left" style="background:#b39ddb">Bord GAUCHE</button>
+      <button data-z="right" style="background:#a5d6a7">Bord DROITE</button>
+      <button data-z="all" style="background:#f8f8f8">Image entière</button>
+      <button data-z="none" style="background:#555;color:#ddd">Rien (noir)</button>
+      <div class="range">
+        <span class="hint">Ou par plage :</span>
+        <select id="rStrip"><option value="haut">haut</option><option value="bas">bas</option></select>
+        de <input type="number" id="rFrom" min="1" max="45" value="1"> à <input type="number" id="rTo" min="1" max="45" value="15">
+        <button class="btn" id="rApply">Appliquer la zone choisie</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="hint" style="margin-bottom:6px">Aperçu de l'écran (les bandes colorées = zones utilisées)</div>
+      <div class="screen" id="screen"></div>
+    </div>
+  </div>
+
+  <div class="panel strip">
+    <h3>Bande du HAUT — pixels 1 → 45 (LED 1 → 45 côté Hyperion). Pixel 1 = côté boîtier.</h3>
+    <div class="cells" id="haut"></div>
+  </div>
+  <div class="panel strip">
+    <h3>Bande du BAS — pixels 1 → 45 (LED 46 → 90 côté Hyperion). Pixel 1 = côté boîtier.</h3>
+    <div class="cells" id="bas"></div>
+  </div>
+
+  <div class="row">
+    <div class="panel" style="flex:1;min-width:420px">
+      <div class="hint" style="margin-bottom:6px">Options par zone : dans quel sens les pixels peints suivent le bord, quelle portion du bord ils couvrent, et quelle profondeur d'image ils regardent (plus c'est grand, plus c'est calme).</div>
+      <div class="zoneopts" id="zoneopts"></div>
+    </div>
+    <div class="panel" style="flex:1;min-width:420px">
+      <div class="hint">Résumé</div>
+      <div id="summary"></div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="copy">Copier le JSON Hyperion</button>
+        <button class="btn" id="copySum">Copier le résumé</button>
+        <button class="btn" id="reset">Tout remettre à « Rien »</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="hint">JSON Hyperion — 90 entrées, LED 1-45 = haut, LED 46-90 = bas. « Rien » = rectangle vide (0,0) : la LED reste noire.</div>
+    <textarea id="json" readonly></textarea>
+  </div>
+</main>
+
+<script>
+const ZONES = {
+  top:    {label:'Bord HAUT',   color:'#ffb347'},
+  bottom: {label:'Bord BAS',    color:'#6ec6ff'},
+  left:   {label:'Bord GAUCHE', color:'#b39ddb'},
+  right:  {label:'Bord DROITE', color:'#a5d6a7'},
+  all:    {label:'Image entière', color:'#f8f8f8'},
+  none:   {label:'Rien',        color:'#2a2f36'},
+};
+const N = 45;
+let state = { haut: Array(N).fill('none'), bas: Array(N).fill('none'),
+  opts: { top:{dir:'normal',from:0,to:100,depth:8}, bottom:{dir:'normal',from:0,to:100,depth:8},
+          left:{dir:'normal',from:0,to:100,depth:8}, right:{dir:'normal',from:0,to:100,depth:8} } };
+try { const s = JSON.parse(localStorage.getItem('ambi-layout')||'null'); if (s && s.haut && s.bas && s.opts) state = s; } catch(e){}
+let current = 'top', painting = false;
+
+function save(){ try{ localStorage.setItem('ambi-layout', JSON.stringify(state)); }catch(e){} }
+
+function buildCells(id){
+  const el = document.getElementById(id); el.innerHTML='';
+  for (let i=0;i<N;i++){
+    const c = document.createElement('div'); c.className='cell'; c.textContent=i+1; c.dataset.i=i; c.dataset.s=id;
+    c.addEventListener('mousedown', e=>{ painting=true; paint(id,i); e.preventDefault(); });
+    c.addEventListener('mouseenter', ()=>{ if(painting) paint(id,i); });
+    c.addEventListener('touchstart', e=>{ paint(id,i); e.preventDefault(); }, {passive:false});
+    el.appendChild(c);
+  }
+}
+document.addEventListener('mouseup', ()=>painting=false);
+function paint(strip,i){ state[strip][i]=current; render(); }
+
+function render(){
+  for (const strip of ['haut','bas']) {
+    document.querySelectorAll(`#${strip} .cell`).forEach(c=>{
+      const z = state[strip][c.dataset.i]; c.style.background = ZONES[z].color; c.classList.toggle('none', z==='none');
+    });
+  }
+  document.querySelectorAll('#tools button[data-z]').forEach(b=>b.classList.toggle('sel', b.dataset.z===current));
+  renderOpts(); renderScreen(); renderJson();
+}
+
+function renderOpts(){
+  const box = document.getElementById('zoneopts'); box.innerHTML='';
+  for (const z of ['top','bottom','left','right']) {
+    const o = state.opts[z]; const used = ['haut','bas'].some(s=>state[s].includes(z));
+    if (!used) continue;
+    const horiz = (z==='top'||z==='bottom');
+    box.insertAdjacentHTML('beforeend', `
+      <span class="n" style="color:${ZONES[z].color}">${ZONES[z].label}</span>
+      <label>sens <select data-z="${z}" data-k="dir">
+        <option value="normal" ${o.dir==='normal'?'selected':''}>${horiz?'gauche → droite':'haut → bas'}</option>
+        <option value="reverse" ${o.dir==='reverse'?'selected':''}>${horiz?'droite → gauche':'bas → haut'}</option></select></label>
+      <label>portion du bord <input type="number" data-z="${z}" data-k="from" min="0" max="100" value="${o.from}">% → <input type="number" data-z="${z}" data-k="to" min="0" max="100" value="${o.to}">%</label>
+      <label>profondeur <input type="number" data-z="${z}" data-k="depth" min="1" max="100" value="${o.depth}">% de l'image</label>`);
+  }
+  box.querySelectorAll('select,input').forEach(el=>el.addEventListener('change', ()=>{
+    const {z,k} = el.dataset; state.opts[z][k] = (k==='dir') ? el.value : Number(el.value); renderScreen(); renderJson(); save();
+  }));
+}
+
+function renderScreen(){
+  const sc = document.getElementById('screen'); sc.innerHTML='';
+  for (const z of ['top','bottom','left','right']) {
+    if (!['haut','bas'].some(s=>state[s].includes(z))) continue;
+    const o = state.opts[z]; const b = document.createElement('div'); b.className='band'; b.style.background=ZONES[z].color;
+    const a = Math.min(o.from,o.to), c = Math.max(o.from,o.to);
+    if (z==='top')    { b.style.left=a+'%'; b.style.width=(c-a)+'%'; b.style.top=0; b.style.height=o.depth+'%'; }
+    if (z==='bottom') { b.style.left=a+'%'; b.style.width=(c-a)+'%'; b.style.bottom=0; b.style.height=o.depth+'%'; }
+    if (z==='left')   { b.style.top=a+'%'; b.style.height=(c-a)+'%'; b.style.left=0; b.style.width=o.depth+'%'; }
+    if (z==='right')  { b.style.top=a+'%'; b.style.height=(c-a)+'%'; b.style.right=0; b.style.width=o.depth+'%'; }
+    sc.appendChild(b);
+  }
+  if (['haut','bas'].some(s=>state[s].includes('all'))) { const b=document.createElement('div'); b.className='band'; b.style.cssText='inset:0;background:#f8f8f822;border:1px dashed #fff8'; sc.appendChild(b); }
+}
+
+function computeLeds(){
+  // ordre Hyperion : haut px 1..45 puis bas px 1..45
+  const seq = [...state.haut.map((z,i)=>({strip:'haut',i,z})), ...state.bas.map((z,i)=>({strip:'bas',i,z}))];
+  const groups = {}; seq.forEach((p,idx)=>{ if(['top','bottom','left','right'].includes(p.z)) (groups[p.z] ??= []).push(idx); });
+  const leds = seq.map(p => p.z==='all' ? {hmin:0,hmax:1,vmin:0,vmax:1} : {hmin:0,hmax:0,vmin:0,vmax:0});
+  const r4 = x => Math.round(x*10000)/10000;
+  for (const [z, idxs] of Object.entries(groups)) {
+    const o = state.opts[z]; const a = Math.min(o.from,o.to)/100, c = Math.max(o.from,o.to)/100, d = o.depth/100;
+    const n = idxs.length; const order = o.dir==='reverse' ? [...idxs].reverse() : idxs;
+    order.forEach((ledIdx,k)=>{
+      const p0 = a + (c-a)*k/n, p1 = a + (c-a)*(k+1)/n;
+      if (z==='top')    leds[ledIdx] = {hmin:r4(p0),hmax:r4(p1),vmin:0,vmax:r4(d)};
+      if (z==='bottom') leds[ledIdx] = {hmin:r4(p0),hmax:r4(p1),vmin:r4(1-d),vmax:1};
+      if (z==='left')   leds[ledIdx] = {hmin:0,hmax:r4(d),vmin:r4(p0),vmax:r4(p1)};
+      if (z==='right')  leds[ledIdx] = {hmin:r4(1-d),hmax:1,vmin:r4(p0),vmax:r4(p1)};
+    });
+  }
+  return leds;
+}
+
+function ranges(arr){ // [[zone, from, to], ...] en pixels 1-based
+  const out=[]; let start=0;
+  for (let i=1;i<=arr.length;i++){ if (i===arr.length || arr[i]!==arr[start]) { if (arr[start]!=='none') out.push([arr[start],start+1,i]); start=i; } }
+  return out;
+}
+function summary(){
+  const lines=[];
+  for (const s of ['haut','bas']) for (const [z,a,b] of ranges(state[s])) {
+    const o = state.opts[z]||{}; const extra = ['top','bottom','left','right'].includes(z) ? ` (${o.dir==='reverse'?'inversé':'normal'}, portion ${o.from}-${o.to} %, profondeur ${o.depth} %)` : '';
+    lines.push(`${s} px ${a}-${b} → ${ZONES[z].label}${extra}`);
+  }
+  return lines.length ? lines.join('\n') : 'Aucun pixel assigné.';
+}
+function renderJson(){
+  document.getElementById('json').value = JSON.stringify(computeLeds());
+  document.getElementById('summary').textContent = summary();
+  save();
+}
+
+document.querySelectorAll('#tools button[data-z]').forEach(b=>b.addEventListener('click', ()=>{ current=b.dataset.z; render(); }));
+document.getElementById('rApply').addEventListener('click', ()=>{
+  const s=document.getElementById('rStrip').value; let a=+document.getElementById('rFrom').value, b=+document.getElementById('rTo').value;
+  if (a>b) [a,b]=[b,a]; for (let i=Math.max(1,a);i<=Math.min(N,b);i++) state[s][i-1]=current; render();
+});
+document.getElementById('copy').addEventListener('click', async ()=>{ await navigator.clipboard.writeText(document.getElementById('json').value); document.getElementById('copy').textContent='Copié ✓'; setTimeout(()=>document.getElementById('copy').textContent='Copier le JSON Hyperion',1500); });
+document.getElementById('copySum').addEventListener('click', async ()=>{ await navigator.clipboard.writeText(summary()); document.getElementById('copySum').textContent='Copié ✓'; setTimeout(()=>document.getElementById('copySum').textContent='Copier le résumé',1500); });
+document.getElementById('reset').addEventListener('click', ()=>{ state.haut.fill('none'); state.bas.fill('none'); render(); });
+
+buildCells('haut'); buildCells('bas'); render();
+</script>
+</body>
+</html>

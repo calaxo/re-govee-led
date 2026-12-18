@@ -1,0 +1,4 @@
+@0340795 UART  cmd=0xC3 len=6 payload=01 ff 7f 00 00 00
+@0340959 ETAT  report_flag is 1,red:255,green:127,blue:0,color_temp:0
+
+1 trames UART, 0 messages cloud, 1 lignes d'état

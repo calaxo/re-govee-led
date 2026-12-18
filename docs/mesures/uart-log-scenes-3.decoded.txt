@@ -1,0 +1,59 @@
+@0000544 CLOUD cmd=status
+@0000953 UART  cmd=0xC1 len=193 payload=0d 00 01 64 00 02 01 15 ff 7f 00 00 00 aa 05 15 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 bb aa a5 01 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 9a aa a5 02 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 99 aa a5 03 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 98 aa a5 04 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 9f aa a5 05 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 9e aa 11 00 1e 0f 0f 00 00 00 00 00 00 00 00 00 00 00 00 00 a5 aa 12 ff 64 00 00 80 0a 00 00 00 00 00 00 00 00 00 00 00 a9 aa 23 ff 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 80 76
+@0001951 ETAT  report_flag is 0���pactType:2,pactCode:1, turn:1,brightness:100,mode:21,red:255,green:127,blue:0,color_temp:0
+@0002441 UART  cmd=0x03 len=6 payload=bb 00 01 b2 00 08
+@0002656 PUB   cmd=status state={"onOff": 1, "brightness": 100, "color": {"r": 255, "g": 127, "b": 0}, "colorTemInKelvin": 0, "mode": 21, "result": 1}
+@0003473 CLOUD cmd=status
+@0003916 UART  cmd=0xC1 len=193 payload=0d 00 01 64 00 02 01 15 ff 7f 00 00 00 aa 05 15 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 bb aa a5 01 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 9a aa a5 02 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 99 aa a5 03 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 98 aa a5 04 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 9f aa a5 05 14 ff 7f 00 14 ff 7f 00 14 ff 7f 00 00 00 00 00 9e aa 11 00 1e 0f 0f 00 00 00 00 00 00 00 00 00 00 00 00 00 a5 aa 12 ff 64 00 00 80 0a 00 00 00 00 00 00 00 00 00 00 00 a9 aa 23 ff 00 00 00 80 00 00 00 80 00 00 00 80 00 00 00 80 76
+@0004914 ETAT  report_flag is 0���pactType:2,pactCode:1, turn:1,brightness:100,mode:21,red:255,green:127,blue:0,color_temp:0
+@0005404 UART  cmd=0x03 len=6 payload=bb 00 01 b2 00 08
+@0005566 PUB   cmd=status state={"onOff": 1, "brightness": 100, "color": {"r": 255, "g": 127, "b": 0}, "colorTemInKelvin": 0, "mode": 21, "result": 1}
+@0006539 CLOUD cmd=colorwc data={"color": {"b": 0, "g": 255, "r": 255}, "colorTemInKelvin": 0, "write": true}
+@0007053 UART  cmd=0xC3 len=6 payload=00 ff ff 00 00 00
+@0007217 ETAT  report_flag is 0,red:255,green:255,blue:0,color_temp:0
+@0007315 PUB   cmd=colorwc state={"color": {"r": 255, "g": 255, "b": 0}, "colorTemInKelvin": 0, "result": 1}
+@0007856 CLOUD cmd=colorwc data={"color": {"b": 0, "g": 255, "r": 0}, "colorTemInKelvin": 0, "write": true}
+@0008366 UART  cmd=0xC3 len=6 payload=00 00 ff 00 00 00
+@0008529 ETAT  report_flag is 0,red:0,green:255,blue:0,color_temp:0
+@0008625 PUB   cmd=colorwc state={"color": {"r": 0, "g": 255, "b": 0}, "colorTemInKelvin": 0, "result": 1}
+@0009111 CLOUD cmd=ptReal
+        A3 00 [DATA-start] 01 03 03 09 32 44 ff ff ff 04 02 83 38 ec 02 03 03
+        A3 01 [DATA-part1] ff 00 00 04 07 0d 04 00 ff 00 05 06 08 09 01 00 00
+        A3 FF [DATA-end] ff 0a 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        33 05 [MODE/COLOR] sub=0x0A(DIY) data=20 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0009930 UART  cmd=0x63 len=40
+        A3 03 [DATA-part3] 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        33 05 [MODE/COLOR] sub=0x00(?) data=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0010398 PUB   cmd=ptReal state={"result": 1}
+@0011068 CLOUD cmd=ptReal
+        A3 00 [DATA-start] 01 02 03 09 32 44 ff ff ff 03 02 83 38 ec 02 03 02
+        A3 FF [DATA-end] ff 00 00 04 0d 06 fb 56 07 05 06 07 08 09 0a 00 00
+        33 05 [MODE/COLOR] sub=0x0A(DIY) data=20 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0011798 UART  cmd=0x63 len=40
+        A3 03 [DATA-part3] 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        33 05 [MODE/COLOR] sub=0x00(?) data=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0012263 PUB   cmd=ptReal state={"result": 1}
+@0012832 CLOUD cmd=ptReal
+        A3 00 [DATA-start] 01 02 03 09 32 44 ff ff ff 03 02 83 38 ec 02 03 06
+        A3 FF [DATA-end] ff 00 00 04 06 07 08 09 0d 02 fb 56 07 05 0a 00 00
+        33 05 [MODE/COLOR] sub=0x0A(DIY) data=20 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0013562 UART  cmd=0x63 len=40
+        A3 03 [DATA-part3] 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        33 05 [MODE/COLOR] sub=0x00(?) data=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0014030 PUB   cmd=ptReal state={"result": 1}
+@0014599 CLOUD cmd=ptReal
+        A3 00 [DATA-start] 01 03 03 09 32 44 ff ff ff 04 01 83 38 ec 02 02 8b
+        A3 01 [DATA-part1] 00 ff 03 04 02 fb 56 07 05 0a 05 ff 00 00 06 07 08
+        A3 FF [DATA-end] 09 0d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        33 05 [MODE/COLOR] sub=0x0A(DIY) data=20 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0015418 UART  cmd=0x63 len=40
+        A3 03 [DATA-part3] 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+        33 05 [MODE/COLOR] sub=0x00(?) data=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0015886 PUB   cmd=ptReal state={"result": 1}
+@0016712 CLOUD cmd=ptReal
+        33 05 [MODE/COLOR] sub=0x13(MUSIC(mode,sensib.)) data=05 63 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0017264 UART  cmd=0x63 len=20
+        33 05 [MODE/COLOR] sub=0x00(?) data=00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+@0017562 PUB   cmd=ptReal state={"result": 1}
+
+11 trames UART, 9 messages cloud, 4 lignes d'état

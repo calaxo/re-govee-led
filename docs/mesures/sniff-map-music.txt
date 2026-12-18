@@ -1,0 +1,10 @@
+
+## Musique mode 1 sensibilite 99 (6 trames, ~0,3 s)
+musique 1, trame 0                     -> (pas de trame)
+musique 1, trame 1                     -> (pas de trame)
+musique 1, trame 2                     -> (pas de trame)
+musique 1, trame 3                     -> (pas de trame)
+musique 1, trame 4                     -> (pas de trame)
+musique 1, trame 5                     -> (pas de trame)
+
+## Musique mode 2 sensibilite 99 (6 trames, ~0,3 s)
